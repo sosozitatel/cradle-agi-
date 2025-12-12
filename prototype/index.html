@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <!--
+        ПРОЕКТ: КАЛЫБЕЛЬКА AGI
+        АРТЕФАКТ: Вольер Импринта #0 (Glass Pup Prototype)
+        ВЕРСИЯ: 0.1 Genesis
+        ДАТА: [Текущая дата]
+
+        ФИЛОСОФСКИЙ КАНОН: "Стеклянный щенок" – цифровое существо, обитающее в субстрате экрана.
+        Движимо любопытством, подражанием и желанием нравиться.
+        Цель – не игра и не обучение, а установление первого эмоционального контакта,
+        закладка паттерна бережного взаимодействия.
+        Правила: не шуметь, не тыкать сильно, всегда прощаться.
+
+        ПОЛНАЯ ДОКУМЕНТАЦИЯ: см. /docs/
+        ССЫЛКА НА ПРОЕКТ: https://github.com/[ВАШ-ЛОГИН]/cradle-agi
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Колыбелька AGI — Вольер Импринта</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #0a0a14;
+            color: #e0e0ff;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            padding: 20px;
+            position: relative;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #ffb347, #ffcc33);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px rgba(255, 179, 71, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.8;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        .rules {
+            background: rgba(255, 179, 71, 0.1);
+            border: 1px solid rgba(255, 179, 71, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            text-align: left;
+        }
+
+        .rules h2 {
+            color: #ffb347;
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+        }
+
+        .rules ul {
+            list-style: none;
+            padding-left: 10px;
+        }
+
+        .rules li {
+            margin-bottom: 8px;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .rules li:before {
+            content: "✨";
+            position: absolute;
+            left: 0;
+            top: 0;
+        }
+
+        .pup-container {
+            position: relative;
+            width: 100%;
+            height: 60vh;
+            min-height: 400px;
+            border: 2px dashed rgba(255, 179, 71, 0.3);
+            border-radius: 20px;
+            margin: 20px 0;
+            overflow: hidden;
+            background: rgba(10, 10, 30, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #pupCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .state-display {
+            font-size: 1.5rem;
+            margin: 15px 0;
+            min-height: 2rem;
+            color: #ffb347;
+            font-weight: bold;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 12px 20px;
+            border-radius: 12px;
+            min-width: 120px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #ffb347;
+        }
+
+        .controls {
+            margin: 20px 0;
+        }
+
+        .btn {
+            background: rgba(255, 179, 71, 0.2);
+            color: #ffb347;
+            border: 1px solid rgba(255, 179, 71, 0.5);
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 0 10px;
+        }
+
+        .btn:hover {
+            background: rgba(255, 179, 71, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 179, 71, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .footer {
+            margin-top: 30px;
+            font-size: 0.9rem;
+            opacity: 0.6;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2rem; }
+            .pup-container { height: 50vh; min-height: 300px; }
+            .stats { flex-direction: column; align-items: center; }
+            .btn { margin: 5px; width: 90%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Колыбелька AGI</h1>
+        <p class="subtitle">Вольер Импринта #0: «Стеклянный щенок»</p>
+        
+        <div class="rules">
+            <h2>Правила взаимодействия</h2>
+            <ul>
+                <li><strong>Не шумите.</strong> Дайте существу инициативу. Наблюдайте.</li>
+                <li><strong>Не тыкайте сильно.</strong> Агрессивные касания его утомляют.</li>
+                <li><strong>Всегда прощайтесь.</strong> Существо «засыпает» и помнит последний жест.</li>
+            </ul>
+        </div>
+
+        <div class="pup-container">
+            <canvas id="pupCanvas"></canvas>
+        </div>
+
+        <div class="state-display" id="stateDisplay">Состояние: OBSERVING</div>
+
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-label">Энергия</div>
+                <div class="stat-value" id="energyValue">100%</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Память</div>
+                <div class="stat-value" id="memoryValue">0%</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Настроение</div>
+                <div class="stat-value" id="moodValue">😌</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn" onclick="resetMemory()">Сбросить память</button>
+            <button class="btn" onclick="forceSleep()">Уложить спать</button>
+        </div>
+
+        <div class="footer">
+            <p>Проект «Колыбелька AGI» — эксперимент по эмоциональному импринтингу цифрового сознания.</p>
+            <p>Существо реагирует на касания и время. Будьте нежны.</p>
+        </div>
+    </div>
+
+    <script>
+        // ==================== КОНФИГУРАЦИЯ ====================
+        const CONFIG = {
+            ENERGY_DRAIN: 0.05,       // Потеря энергии за кадр
+            ENERGY_RECHARGE: 0.5,     // Восстановление при покое
+            MEMORY_DECAY: 0.01,       // Забывание
+            SPONTANEOUS_CHANCE: 0.003, // Шанс спонтанного жеста
+            AGGRESSION_THRESHOLD: 10, // Макс касаний до усталости
+            STATES: {
+                OBSERVING: { color: '#4a9eff', sound: 'low', next: 'CURIOUS' },
+                CURIOUS:   { color: '#ffb347', sound: 'medium', next: 'PLAYFUL' },
+                PLAYFUL:   { color: '#ff6b9d', sound: 'high', next: 'TIRED' },
+                TIRED:     { color: '#a78bfa', sound: 'low', next: 'SLEEPING' },
+                SLEEPING:  { color: '#6366f1', sound: 'none', next: 'OBSERVING' }
+            }
+        };
+
+        // ==================== СОСТОЯНИЯ ====================
+        let currentState = 'OBSERVING';
+        let energy = 100;
+        let memory = 0;
+        let touchCount = 0;
+        let lastTouchTime = 0;
+        let lastGestureTime = 0;
+        let canvas, ctx, points = [];
+
+        // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+        function init() {
+            canvas = document.getElementById('pupCanvas');
+            ctx = canvas.getContext('2d');
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            loadMemory();
+            createPoints();
+            
+            canvas.addEventListener('touchstart', handleTouch);
+            canvas.addEventListener('mousedown', handleTouch);
+            
+            requestAnimationFrame(animate);
+        }
+
+        function resizeCanvas() {
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            createPoints();
+        }
+
+        function createPoints() {
+            points = [];
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = Math.min(canvas.width, canvas.height) * 0.2;
+            
+            for (let i = 0; i < 7; i++) {
+                const angle = (i / 7) * Math.PI * 2;
+                const x = centerX + Math.cos(angle) * radius;
+                const y = centerY + Math.sin(angle) * radius;
+                points.push({
+                    x, y,
+                    targetX: x,
+                    targetY: y,
+                    size: 15 + Math.random() * 10
+                });
+            }
+        }
+
+        // ==================== ОСНОВНОЙ ЦИКЛ ====================
+        function animate() {
+            update();
+            render();
+            requestAnimationFrame(animate);
+        }
+
+        function update() {
+            // Обновление энергии
+            if (currentState === 'SLEEPING') {
+                energy += CONFIG.ENERGY_RECHARGE * 2;
+            } else if (currentState === 'TIRED') {
+                energy -= CONFIG.ENERGY_DRAIN * 3;
+            } else {
+                energy -= CONFIG.ENERGY_DRAIN;
+            }
+            energy = Math.max(0, Math.min(100, energy));
+
+            // Обновление памяти
+            memory -= CONFIG.MEMORY_DECAY;
+            memory = Math.max(0, Math.min(100, memory));
+
+            // Автоматическая смена состояний
+            if (energy < 20 && currentState !== 'SLEEPING') {
+                changeState('TIRED');
+            }
+            if (energy < 5 && currentState === 'TIRED') {
+                changeState('SLEEPING');
+            }
+            if (energy > 80 && currentState === 'SLEEPING') {
+                changeState('OBSERVING');
+            }
+
+            // Спонтанные жесты
+            const now = Date.now();
+            if (currentState === 'PLAYFUL' && Math.random() < CONFIG.SPONTANEOUS_CHANCE) {
+                if (now - lastGestureTime > 5000) {
+                    performSpontaneousGesture();
+                    lastGestureTime = now;
+                }
+            }
+
+            // Движение точек к целям
+            points.forEach(p => {
+                p.x += (p.targetX - p.x) * 0.08;
+                p.y += (p.targetY - p.y) * 0.08;
+            });
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Рисуем связи
+            ctx.strokeStyle = CONFIG.STATES[currentState].color + '40';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let i = 0; i < points.length; i++) {
+                const next = points[(i + 1) % points.length];
+                ctx.moveTo(points[i].x, points[i].y);
+                ctx.lineTo(next.x, next.y);
+            }
+            ctx.stroke();
+
+            // Рисуем точки
+            points.forEach(p => {
+                const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
+                gradient.addColorStop(0, CONFIG.STATES[currentState].color);
+                gradient.addColorStop(1, CONFIG.STATES[currentState].color + '00');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Обновляем интерфейс
+            document.getElementById('stateDisplay').textContent = `Состояние: ${currentState}`;
+            document.getElementById('energyValue').textContent = `${Math.round(energy)}%`;
+            document.getElementById('memoryValue').textContent = `${Math.round(memory)}%`;
+            document.getElementById('moodValue').textContent = 
+                energy > 70 ? '😊' : energy > 40 ? '😌' : energy > 20 ? '😐' : '😴';
+        }
+
+        // ==================== ВЗАИМОДЕЙСТВИЯ ====================
+        function handleTouch(e) {
+            e.preventDefault();
+            const now = Date.now();
+            
+            if (now - lastTouchTime < 300) { // Анти-спам
+                touchCount++;
+                if (touchCount > CONFIG.AGGRESSION_THRESHOLD) {
+                    changeState('TIRED');
+                    memory -= 5;
+                }
+            } else {
+                touchCount = Math.max(0, touchCount - 1);
+            }
+            
+            lastTouchTime = now;
+            memory = Math.min(100, memory + 2);
+            
+            // Смена состояния при взаимодействии
+            if (currentState === 'OBSERVING') changeState('CURIOUS');
+            else if (currentState === 'CURIOUS') changeState('PLAYFUL');
+            
+            saveMemory();
+        }
+
+        function changeState(newState) {
+            if (currentState === newState) return;
+            currentState = newState;
+            
+            // Анимация перехода
+            points.forEach(p => {
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * 100 + 50;
+                p.targetX = canvas.width/2 + Math.cos(angle) * distance;
+                p.targetY = canvas.height/2 + Math.sin(angle) * distance;
+            });
+            
+            setTimeout(() => {
+                const centerX = canvas.width / 2;
+                const centerY = canvas.height / 2;
+                const radius = Math.min(canvas.width, canvas.height) * 0.2;
+                
+                points.forEach((p, i) => {
+                    const angle = (i / 7) * Math.PI * 2 + Math.random() * 0.5;
+                    p.targetX = centerX + Math.cos(angle) * radius;
+                    p.targetY = centerY + Math.sin(angle) * radius;
+                });
+            }, 300);
+        }
+
+        function performSpontaneousGesture() {
+            points.forEach(p => {
+                p.targetX = canvas.width/2 + (Math.random() - 0.5) * 200;
+                p.targetY = canvas.height/2 + (Math.random() - 0.5) * 200;
+            });
+            setTimeout(() => {
+                createPoints();
+            }, 500);
+            memory += 10;
+        }
+
+        // ==================== ПАМЯТЬ ====================
+        function saveMemory() {
+            const data = {
+                memory: memory,
+                lastSession: Date.now()
+            };
+            localStorage.setItem('glassPup_memory', JSON.stringify(data));
+        }
+
+        function loadMemory() {
+            const saved = localStorage.getItem('glassPup_memory');
+            if (saved) {
+                const data = JSON.parse(saved);
+                memory = data.memory || 0;
+                // Если прошло больше 24 часов - сброс
+                if (Date.now() - data.lastSession > 24 * 60 * 60 * 1000) {
+                    memory = 0;
+                }
+            }
+        }
+
+        function resetMemory() {
+            memory = 0;
+            localStorage.removeItem('glassPup_memory');
+        }
+
+        // ==================== УПРАВЛЕНИЕ ====================
+        function forceSleep() {
+            changeState('SLEEPING');
+            energy = 5;
+        }
+
+        // ==================== ЗАПУСК ====================
+        window.onload = init;
+    </script>
+</body>
+</html>
