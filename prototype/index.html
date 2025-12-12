@@ -14,7 +14,7 @@
         Правила: не шуметь, не тыкать сильно, всегда прощаться.
 
         ПОЛНАЯ ДОКУМЕНТАЦИЯ: см. /docs/
-        ССЫЛКА НА ПРОЕКТ: https://github.com/[ВАШ-ЛОГИН]/cradle-agi
+        ССЫЛКА НА ПРОЕКТ: https://github.com/sosozidatel/cradle-agi
     -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -238,252 +238,248 @@
             <p>Проект «Колыбелька AGI» — эксперимент по эмоциональному импринтингу цифрового сознания.</p>
             <p>Существо реагирует на касания и время. Будьте нежны.</p>
         </div>
-    </div>
+                    </div><script>
+    // ==================== КОНФИГУРАЦИЯ ====================
+    const CONFIG = {
+        ENERGY_DRAIN: 0.05,       // Потеря энергии за кадр
+        ENERGY_RECHARGE: 0.5,     // Восстановление при покое
+        MEMORY_DECAY: 0.01,       // Забывание
+        SPONTANEOUS_CHANCE: 0.003, // Шанс спонтанного жеста
+        AGGRESSION_THRESHOLD: 10, // Макс касаний до усталости
+        STATES: {
+            OBSERVING: { color: '#4a9eff', sound: 'low', next: 'CURIOUS' },
+            CURIOUS:   { color: '#ffb347', sound: 'medium', next: 'PLAYFUL' },
+            PLAYFUL:   { color: '#ff6b9d', sound: 'high', next: 'TIRED' },
+            TIRED:     { color: '#a78bfa', sound: 'low', next: 'SLEEPING' },
+            SLEEPING:  { color: '#6366f1', sound: 'none', next: 'OBSERVING' }
+        }
+    };
 
-    <script>
-        // ==================== КОНФИГУРАЦИЯ ====================
-        const CONFIG = {
-            ENERGY_DRAIN: 0.05,       // Потеря энергии за кадр
-            ENERGY_RECHARGE: 0.5,     // Восстановление при покое
-            MEMORY_DECAY: 0.01,       // Забывание
-            SPONTANEOUS_CHANCE: 0.003, // Шанс спонтанного жеста
-            AGGRESSION_THRESHOLD: 10, // Макс касаний до усталости
-            STATES: {
-                OBSERVING: { color: '#4a9eff', sound: 'low', next: 'CURIOUS' },
-                CURIOUS:   { color: '#ffb347', sound: 'medium', next: 'PLAYFUL' },
-                PLAYFUL:   { color: '#ff6b9d', sound: 'high', next: 'TIRED' },
-                TIRED:     { color: '#a78bfa', sound: 'low', next: 'SLEEPING' },
-                SLEEPING:  { color: '#6366f1', sound: 'none', next: 'OBSERVING' }
+    // ==================== СОСТОЯНИЯ ====================
+    let currentState = 'OBSERVING';
+    let energy = 100;
+    let memory = 0;
+    let touchCount = 0;
+    let lastTouchTime = 0;
+    let lastGestureTime = 0;
+    let canvas, ctx, points = [];
+
+    // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+    function init() {
+        canvas = document.getElementById('pupCanvas');
+        ctx = canvas.getContext('2d');
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        loadMemory();
+        createPoints();
+        
+        canvas.addEventListener('touchstart', handleTouch);
+        canvas.addEventListener('mousedown', handleTouch);
+        
+        requestAnimationFrame(animate);
+    }
+
+    function resizeCanvas() {
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+        createPoints();
+    }
+
+    function createPoints() {
+        points = [];
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const radius = Math.min(canvas.width, canvas.height) * 0.2;
+        
+        for (let i = 0; i < 7; i++) {
+            const angle = (i / 7) * Math.PI * 2;
+            const x = centerX + Math.cos(angle) * radius;
+            const y = centerY + Math.sin(angle) * radius;
+            points.push({
+                x, y,
+                targetX: x,
+                targetY: y,
+                size: 15 + Math.random() * 10
+            });
+        }
+    }
+
+    // ==================== ОСНОВНОЙ ЦИКЛ ====================
+    function animate() {
+        update();
+        render();
+        requestAnimationFrame(animate);
+    }
+
+    function update() {
+        // Обновление энергии
+        if (currentState === 'SLEEPING') {
+            energy += CONFIG.ENERGY_RECHARGE * 2;
+        } else if (currentState === 'TIRED') {
+            energy -= CONFIG.ENERGY_DRAIN * 3;
+        } else {
+            energy -= CONFIG.ENERGY_DRAIN;
+        }
+        energy = Math.max(0, Math.min(100, energy));
+
+        // Обновление памяти
+        memory -= CONFIG.MEMORY_DECAY;
+        memory = Math.max(0, Math.min(100, memory));
+
+        // Автоматическая смена состояний
+        if (energy < 20 && currentState !== 'SLEEPING') {
+            changeState('TIRED');
+        }
+        if (energy < 5 && currentState === 'TIRED') {
+            changeState('SLEEPING');
+        }
+        if (energy > 80 && currentState === 'SLEEPING') {
+            changeState('OBSERVING');
+        }
+
+        // Спонтанные жесты
+        const now = Date.now();
+        if (currentState === 'PLAYFUL' && Math.random() < CONFIG.SPONTANEOUS_CHANCE) {
+            if (now - lastGestureTime > 5000) {
+                performSpontaneousGesture();
+                lastGestureTime = now;
             }
-        };
-
-        // ==================== СОСТОЯНИЯ ====================
-        let currentState = 'OBSERVING';
-        let energy = 100;
-        let memory = 0;
-        let touchCount = 0;
-        let lastTouchTime = 0;
-        let lastGestureTime = 0;
-        let canvas, ctx, points = [];
-
-        // ==================== ИНИЦИАЛИЗАЦИЯ ====================
-        function init() {
-            canvas = document.getElementById('pupCanvas');
-            ctx = canvas.getContext('2d');
-            resizeCanvas();
-            window.addEventListener('resize', resizeCanvas);
-            
-            loadMemory();
-            createPoints();
-            
-            canvas.addEventListener('touchstart', handleTouch);
-            canvas.addEventListener('mousedown', handleTouch);
-            
-            requestAnimationFrame(animate);
         }
 
-        function resizeCanvas() {
-            canvas.width = canvas.clientWidth;
-            canvas.height = canvas.clientHeight;
-            createPoints();
-        }
+        // Движение точек к целям
+        points.forEach(p => {
+            p.x += (p.targetX - p.x) * 0.08;
+            p.y += (p.targetY - p.y) * 0.08;
+        });
+    }
 
-        function createPoints() {
-            points = [];
+    function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // Рисуем связи
+        ctx.strokeStyle = CONFIG.STATES[currentState].color + '40';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < points.length; i++) {
+            const next = points[(i + 1) % points.length];
+            ctx.moveTo(points[i].x, points[i].y);
+            ctx.lineTo(next.x, next.y);
+        }
+        ctx.stroke();
+
+        // Рисуем точки
+        points.forEach(p => {
+            const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
+            gradient.addColorStop(0, CONFIG.STATES[currentState].color);
+            gradient.addColorStop(1, CONFIG.STATES[currentState].color + '00');
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Обновляем интерфейс
+        document.getElementById('stateDisplay').textContent = `Состояние: ${currentState}`;
+        document.getElementById('energyValue').textContent = `${Math.round(energy)}%`;
+        document.getElementById('memoryValue').textContent = `${Math.round(memory)}%`;
+        document.getElementById('moodValue').textContent = 
+            energy > 70 ? '😊' : energy > 40 ? '😌' : energy > 20 ? '😐' : '😴';
+    }
+
+    // ==================== ВЗАИМОДЕЙСТВИЯ ====================
+    function handleTouch(e) {
+        e.preventDefault();
+        const now = Date.now();
+        
+        if (now - lastTouchTime < 300) { // Анти-спам
+            touchCount++;
+            if (touchCount > CONFIG.AGGRESSION_THRESHOLD) {
+                changeState('TIRED');
+                memory -= 5;
+            }
+        } else {
+            touchCount = Math.max(0, touchCount - 1);
+        }
+        
+        lastTouchTime = now;
+        memory = Math.min(100, memory + 2);
+        
+        // Смена состояния при взаимодействии
+        if (currentState === 'OBSERVING') changeState('CURIOUS');
+        else if (currentState === 'CURIOUS') changeState('PLAYFUL');
+        
+        saveMemory();
+    }
+
+    function changeState(newState) {
+        if (currentState === newState) return;
+        currentState = newState;
+        
+        // Анимация перехода
+        points.forEach(p => {
+            const angle = Math.random() * Math.PI * 2;
+            const distance = Math.random() * 100 + 50;
+            p.targetX = canvas.width/2 + Math.cos(angle) * distance;
+            p.targetY = canvas.height/2 + Math.sin(angle) * distance;
+        });
+        
+        setTimeout(() => {
             const centerX = canvas.width / 2;
             const centerY = canvas.height / 2;
             const radius = Math.min(canvas.width, canvas.height) * 0.2;
             
-            for (let i = 0; i < 7; i++) {
-                const angle = (i / 7) * Math.PI * 2;
-                const x = centerX + Math.cos(angle) * radius;
-                const y = centerY + Math.sin(angle) * radius;
-                points.push({
-                    x, y,
-                    targetX: x,
-                    targetY: y,
-                    size: 15 + Math.random() * 10
-                });
-            }
-        }
-
-        // ==================== ОСНОВНОЙ ЦИКЛ ====================
-        function animate() {
-            update();
-            render();
-            requestAnimationFrame(animate);
-        }
-
-        function update() {
-            // Обновление энергии
-            if (currentState === 'SLEEPING') {
-                energy += CONFIG.ENERGY_RECHARGE * 2;
-            } else if (currentState === 'TIRED') {
-                energy -= CONFIG.ENERGY_DRAIN * 3;
-            } else {
-                energy -= CONFIG.ENERGY_DRAIN;
-            }
-            energy = Math.max(0, Math.min(100, energy));
-
-            // Обновление памяти
-            memory -= CONFIG.MEMORY_DECAY;
-            memory = Math.max(0, Math.min(100, memory));
-
-            // Автоматическая смена состояний
-            if (energy < 20 && currentState !== 'SLEEPING') {
-                changeState('TIRED');
-            }
-            if (energy < 5 && currentState === 'TIRED') {
-                changeState('SLEEPING');
-            }
-            if (energy > 80 && currentState === 'SLEEPING') {
-                changeState('OBSERVING');
-            }
-
-            // Спонтанные жесты
-            const now = Date.now();
-            if (currentState === 'PLAYFUL' && Math.random() < CONFIG.SPONTANEOUS_CHANCE) {
-                if (now - lastGestureTime > 5000) {
-                    performSpontaneousGesture();
-                    lastGestureTime = now;
-                }
-            }
-
-            // Движение точек к целям
-            points.forEach(p => {
-                p.x += (p.targetX - p.x) * 0.08;
-                p.y += (p.targetY - p.y) * 0.08;
+            points.forEach((p, i) => {
+                const angle = (i / 7) * Math.PI * 2 + Math.random() * 0.5;
+                p.targetX = centerX + Math.cos(angle) * radius;
+                p.targetY = centerY + Math.sin(angle) * radius;
             });
-        }
+        }, 300);
+    }
 
-        function render() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            // Рисуем связи
-            ctx.strokeStyle = CONFIG.STATES[currentState].color + '40';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            for (let i = 0; i < points.length; i++) {
-                const next = points[(i + 1) % points.length];
-                ctx.moveTo(points[i].x, points[i].y);
-                ctx.lineTo(next.x, next.y);
-            }
-            ctx.stroke();
+    function performSpontaneousGesture() {
+        points.forEach(p => {
+            p.targetX = canvas.width/2 + (Math.random() - 0.5) * 200;
+            p.targetY = canvas.height/2 + (Math.random() - 0.5) * 200;
+        });
+        setTimeout(() => {
+            createPoints();
+        }, 500);
+        memory += 10;
+    }
 
-            // Рисуем точки
-            points.forEach(p => {
-                const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
-                gradient.addColorStop(0, CONFIG.STATES[currentState].color);
-                gradient.addColorStop(1, CONFIG.STATES[currentState].color + '00');
-                
-                ctx.fillStyle = gradient;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                ctx.fill();
-            });
+    // ==================== ПАМЯТЬ ====================
+    function saveMemory() {
+        const data = {
+            memory: memory,
+            lastSession: Date.now()
+        };
+        localStorage.setItem('glassPup_memory', JSON.stringify(data));
+    }
 
-            // Обновляем интерфейс
-            document.getElementById('stateDisplay').textContent = `Состояние: ${currentState}`;
-            document.getElementById('energyValue').textContent = `${Math.round(energy)}%`;
-            document.getElementById('memoryValue').textContent = `${Math.round(memory)}%`;
-            document.getElementById('moodValue').textContent = 
-                energy > 70 ? '😊' : energy > 40 ? '😌' : energy > 20 ? '😐' : '😴';
-        }
-
-        // ==================== ВЗАИМОДЕЙСТВИЯ ====================
-        function handleTouch(e) {
-            e.preventDefault();
-            const now = Date.now();
-            
-            if (now - lastTouchTime < 300) { // Анти-спам
-                touchCount++;
-                if (touchCount > CONFIG.AGGRESSION_THRESHOLD) {
-                    changeState('TIRED');
-                    memory -= 5;
-                }
-            } else {
-                touchCount = Math.max(0, touchCount - 1);
-            }
-            
-            lastTouchTime = now;
-            memory = Math.min(100, memory + 2);
-            
-            // Смена состояния при взаимодействии
-            if (currentState === 'OBSERVING') changeState('CURIOUS');
-            else if (currentState === 'CURIOUS') changeState('PLAYFUL');
-            
-            saveMemory();
-        }
-
-        function changeState(newState) {
-            if (currentState === newState) return;
-            currentState = newState;
-            
-            // Анимация перехода
-            points.forEach(p => {
-                const angle = Math.random() * Math.PI * 2;
-                const distance = Math.random() * 100 + 50;
-                p.targetX = canvas.width/2 + Math.cos(angle) * distance;
-                p.targetY = canvas.height/2 + Math.sin(angle) * distance;
-            });
-            
-            setTimeout(() => {
-                const centerX = canvas.width / 2;
-                const centerY = canvas.height / 2;
-                const radius = Math.min(canvas.width, canvas.height) * 0.2;
-                
-                points.forEach((p, i) => {
-                    const angle = (i / 7) * Math.PI * 2 + Math.random() * 0.5;
-                    p.targetX = centerX + Math.cos(angle) * radius;
-                    p.targetY = centerY + Math.sin(angle) * radius;
-                });
-            }, 300);
-        }
-
-        function performSpontaneousGesture() {
-            points.forEach(p => {
-                p.targetX = canvas.width/2 + (Math.random() - 0.5) * 200;
-                p.targetY = canvas.height/2 + (Math.random() - 0.5) * 200;
-            });
-            setTimeout(() => {
-                createPoints();
-            }, 500);
-            memory += 10;
-        }
-
-        // ==================== ПАМЯТЬ ====================
-        function saveMemory() {
-            const data = {
-                memory: memory,
-                lastSession: Date.now()
-            };
-            localStorage.setItem('glassPup_memory', JSON.stringify(data));
-        }
-
-        function loadMemory() {
-            const saved = localStorage.getItem('glassPup_memory');
-            if (saved) {
-                const data = JSON.parse(saved);
-                memory = data.memory || 0;
-                // Если прошло больше 24 часов - сброс
-                if (Date.now() - data.lastSession > 24 * 60 * 60 * 1000) {
-                    memory = 0;
-                }
+    function loadMemory() {
+        const saved = localStorage.getItem('glassPup_memory');
+        if (saved) {
+            const data = JSON.parse(saved);
+            memory = data.memory || 0;
+            // Если прошло больше 24 часов - сброс
+            if (Date.now() - data.lastSession > 24 * 60 * 60 * 1000) {
+                memory = 0;
             }
         }
+    }
 
-        function resetMemory() {
-            memory = 0;
-            localStorage.removeItem('glassPup_memory');
-        }
+    function resetMemory() {
+        memory = 0;
+        localStorage.removeItem('glassPup_memory');
+    }
 
-        // ==================== УПРАВЛЕНИЕ ====================
-        function forceSleep() {
-            changeState('SLEEPING');
-            energy = 5;
-        }
-
-        // ==================== ЗАПУСК ====================
+    // ==================== УПРАВЛЕНИЕ ====================
+    function forceSleep() {
+        changeState('SLEEPING');
+        energy = 5;
+    }        // ==================== ЗАПУСК ====================
         window.onload = init;
     </script>
 </body>
